@@ -3,6 +3,7 @@ install.packages("haven")
 library(haven)
 library(dplyr)
 library(tidyr)
+library(ggplot2)
 
 df <- read_dta("gss7224_r3a.dta")
 
@@ -13,7 +14,7 @@ df <- read_dta("gss7224_r3a.dta")
 # prestige, occupational status, age, sex, race, education, household income, language, veteran status,
 # birthplace, sexual orientation
 
-data <- df %>% select(marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
+data <- df %>% select(year, marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
 # TODO: Add vetyears, born, sexornt.
 
 factorize_data <- function(data) {
@@ -44,20 +45,20 @@ n_lang <- function(othlang, othlang1, othlang2) {
 clean_other_languages <- function(data) {
   data %>%
     mutate(num_lang = n_lang(othlang, othlang1, othlang2)) %>%
-    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vetyears)
+    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vetyears, year)
 }
 
 clean_vet_years <- function(data) {
   data %>%
     mutate(vet_years = n_vet_years(vetyears)) %>%
-    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vet_years)
+    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vet_years, year)
 }
 
 df <- clean_other_languages(df)
 df <- clean_vet_years(df)
 
 data <- df %>%
-  select(marital, prestige, occ, sex, race, educ, coninc, num_lang, vet_years) %>%
+  select(year, marital, prestige, occ, sex, race, educ, coninc, num_lang, vet_years) %>%
   factorize_data()
 
 data <- subset(data, !is.na(coninc))
@@ -129,3 +130,63 @@ table(
 accuracy <- mean(predictions == model_data$marital, na.rm = TRUE)
 
 cat("Accuracy:", round(accuracy * 100, 2), "%\n")
+
+
+
+
+##################################
+##### Descriptive Statistics #####
+##################################
+
+
+# Pearson's R
+cor(data$num_lang, as.numeric(data$marital), use = "complete.obs")
+# Spearman's Rho
+cor(data$num_lang, as.numeric(data$marital), method = "spearman", use = "complete.obs")
+
+# Expected Value
+mean(as.numeric(data$marital), na.rm = TRUE)
+
+data %>%
+  group_by(sex) %>%
+  summarise(
+    expected_marital = mean(as.numeric(marital), na.rm = TRUE),
+    n = n()
+  )
+
+data %>%
+  group_by(vet_years) %>%
+  summarise(
+    expected_marital = mean(as.numeric(marital), na.rm = TRUE),
+    n = n()
+  )
+
+data %>%
+  group_by(num_lang) %>%
+  summarise(
+    expected_marital = mean(as.numeric(marital), na.rm = TRUE),
+    n = n()
+  )
+
+# Time Series
+
+data$year <- as.numeric(data$year)
+
+marital_summary <- data %>%
+  filter(!is.na(year), !is.na(marital)) %>%
+  count(year, marital) %>%
+  group_by(year) %>%
+  mutate(prop = n / sum(n))
+
+ggplot(marital_summary, aes(x = year, y = n, color = marital)) +
+  geom_line(linewidth = 1) +
+  geom_point() +
+  labs(
+    title = "Marital Status Counts Over Time",
+    x = "Year",
+    y = "Count",
+    color = "Marital Status"
+  ) +
+  theme_minimal()
+
+
