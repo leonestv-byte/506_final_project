@@ -46,6 +46,9 @@ data <- df %>%
   select(marital, prestige, occ, sex, race, educ, coninc, num_lang) %>%
   factorize_data()
 
+data <- subset(data, !is.na(coninc))
+data$coninc <- as.numeric(data$coninc)
+
 
 table(data$num_lang, useNA = "always")
 
@@ -55,15 +58,37 @@ table(data$num_lang, useNA = "always")
 
 # Linear Regression
 
-model <- lm(marital ~ prestige + occ + sex + race + educ, data = data)
+model <- lm(as.numeric(marital) ~ prestige + occ + sex + race + educ + num_lang, data = data)
 
 residuals(model)
 
 
 # Decision Trees
 
-# TODO
+library(rpart)
+library(rpart.plot)
+
+tree_model <- rpart(
+  marital ~ sex + num_lang + coninc,
+  data = data,
+  method = "class",
+  control = rpart.control(
+    maxdepth = 10,
+    cp = 0.01
+  )
+)
+
+model_data <- data[complete.cases(data[, c(
+  "marital", "sex", "num_lang", "coninc"
+)]), ]
+
+predictions <- predict(tree_model, model_data, type = "class")
+
+table(
+  Predicted = predictions,
+  Actual = model_data$marital
+)
 
 # Neural Networks
 
-# TODO
+
