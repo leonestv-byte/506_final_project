@@ -13,7 +13,7 @@ df <- read_dta("gss7224_r3a.dta")
 # prestige, occupational status, age, sex, race, education, household income, language, veteran status,
 # birthplace, sexual orientation
 
-data <- df %>% select(marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2)
+data <- df %>% select(marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
 # TODO: Add vetyears, born, sexornt.
 
 factorize_data <- function(data) {
@@ -24,6 +24,13 @@ factorize_data <- function(data) {
   data$race <- factor(data$race)
   data$educ <- factor(data$educ)
   return(data)
+}
+
+n_vet_years <- function(vet_years) {
+  case_when(
+    vet_years %in% 0:4 ~ vet_years,
+    TRUE ~ 0
+  )
 }
 
 n_lang <- function(othlang, othlang1, othlang2) {
@@ -37,13 +44,20 @@ n_lang <- function(othlang, othlang1, othlang2) {
 clean_other_languages <- function(data) {
   data %>%
     mutate(num_lang = n_lang(othlang, othlang1, othlang2)) %>%
-    select(num_lang, marital, prestige, occ, sex, race, educ, coninc)
+    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vetyears)
+}
+
+clean_vet_years <- function(data) {
+  data %>%
+    mutate(vet_years = n_vet_years(vetyears)) %>%
+    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vet_years)
 }
 
 df <- clean_other_languages(df)
+df <- clean_vet_years(df)
 
 data <- df %>%
-  select(marital, prestige, occ, sex, race, educ, coninc, num_lang) %>%
+  select(marital, prestige, occ, sex, race, educ, coninc, num_lang, vet_years) %>%
   factorize_data()
 
 data <- subset(data, !is.na(coninc))
