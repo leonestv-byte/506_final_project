@@ -90,5 +90,28 @@ table(
 )
 
 # Neural Networks
+library(nnet)
 
+nn_model <- nnet(
+  marital ~ prestige + occ + sex + race + educ + num_lang,
+  data = data,
+  size = 5,
+  maxit = 500,
+  decay = 0.01,
+  trace = FALSE,
+  MaxNWts = 10000
+)
 
+# 3. View predictions
+predictions <- predict(nn_model, newdata = model_data, type = "class")
+
+# Confusion matrix
+table(
+  Predicted = predictions,
+  Actual = model_data$marital
+)
+
+# Accuracy
+accuracy <- mean(predictions == model_data$marital, na.rm = TRUE)
+
+cat("Accuracy:", round(accuracy * 100, 2), "%\n")
