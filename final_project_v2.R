@@ -5,17 +5,17 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 
-df <- read_dta("gss7224_r3a.dta")
+raw_df <- read_dta("gss7224_r3a.dta")
+
+df <- raw_df
 
 #########################
 ##### Data Cleaning #####
 #########################
 
-# prestige, occupational status, age, sex, race, education, household income, language, veteran status,
-# birthplace, sexual orientation
+# prestige, occupational status, age, sex, race, education, household income, language, veteran status
 
 data <- df %>% select(year, marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
-# TODO: Add vetyears, born, sexornt.
 
 factorize_data <- function(data) {
   data$marital <- factor(data$marital)
@@ -35,10 +35,13 @@ n_vet_years <- function(vet_years) {
 }
 
 n_lang <- function(othlang, othlang1, othlang2) {
+  coalesce(
   case_when(
     othlang1 %in% 2:7 & othlang2 %in% 2:7 ~ 3,
     othlang1 %in% 2:7 | othlang2 %in% 2:7 ~ 2,
     TRUE ~ 1
+  ),
+  1
   )
 }
 
@@ -61,9 +64,14 @@ data <- df %>%
   select(year, marital, prestige, occ, sex, race, educ, coninc, num_lang, vet_years) %>%
   factorize_data()
 
+# Remove NA's
 data <- subset(data, !is.na(coninc))
 data$coninc <- as.numeric(data$coninc)
 
+data <- subset(data, !is.na(educ))
+data <- subset(data, !is.na(race))
+data <- subset(data, !is.na(sex))
+data <- subset(data, !is.na(marital))
 
 table(data$num_lang, useNA = "always")
 
@@ -73,7 +81,7 @@ table(data$num_lang, useNA = "always")
 
 # Linear Regression
 
-model <- lm(as.numeric(marital) ~ prestige + occ + sex + race + educ + num_lang, data = data)
+model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = data)
 
 residuals(model)
 
@@ -84,7 +92,7 @@ library(rpart)
 library(rpart.plot)
 
 tree_model <- rpart(
-  marital ~ sex + num_lang + coninc,
+  marital ~ sex + race + educ + num_lang + coninc + vet_years,
   data = data,
   method = "class",
   control = rpart.control(
