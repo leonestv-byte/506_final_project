@@ -102,7 +102,7 @@ tree_model <- rpart(
 )
 
 model_data <- data[complete.cases(data[, c(
-  "marital", "sex", "num_lang", "coninc"
+  "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
 )]), ]
 
 predictions <- predict(tree_model, model_data, type = "class")
@@ -116,7 +116,7 @@ table(
 library(nnet)
 
 nn_model <- nnet(
-  marital ~ prestige + occ + sex + race + educ + num_lang,
+  marital ~ sex + race + educ + num_lang + coninc + vet_years,
   data = data,
   size = 5,
   maxit = 500,
