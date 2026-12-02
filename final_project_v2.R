@@ -247,6 +247,23 @@ late_data <- data %>% filter(year == 2022 | year == 2023 | year == 2024)
 asynchronous_ml_classifier_execution(early_data)
 asynchronous_ml_classifier_execution(late_data)
 
+early_result <- bootstrapped_decision_trees(early_data)
+late_result <- bootstrapped_decision_trees(late_data)
+
+
+######################
+##### ML Plots   #####
+######################
+
+
+plot(density(na.omit(early_result$sexes)), col = 'blue')
+lines(density(na.omit(late_result$sexes)), col = 'red')
+
+plot(density(na.omit(early_result$conincs)), col = 'blue')
+lines(density(na.omit(late_result$conincs)), col = 'red')
+
+plot(density(na.omit(early_result$num_langs)), col = 'blue')
+lines(density(na.omit(late_result$num_langs)), col = 'red')
 
 ##################################
 ##### Descriptive Statistics #####
