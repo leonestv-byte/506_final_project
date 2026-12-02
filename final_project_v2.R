@@ -7,6 +7,7 @@ library(ggplot2)
 library(rpart)
 library(rpart.plot)
 library(nnet)
+library(future)
 
 raw_df <- read_dta("gss7224_r3a.dta")
 
@@ -82,13 +83,22 @@ table(data$num_lang, useNA = "always")
 ##### ML Classifiers   #####
 ############################
 
+evaluate_results <- function(predictions, actual) {
+  accuracy <- mean(predictions == actual, na.rm = TRUE)
+  print(table(
+    Predicted = predictions,
+    Actual = actual
+  ))
+  print(paste("Accuracy: ", round(accuracy * 100, digits = 2), "%"))
+  return(accuracy)
+}
+
 # Linear Regression
 linear_regression <- function(data) {
   model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = data)
   predictions <- round(predict(model, newdata = data))
   actual <- as.numeric(data$marital)
-  accuracy <- mean(predictions == actual, na.rm = TRUE)
-  print(accuracy)
+  return(evaluate_results(predictions, actual))
 }
 
 
@@ -110,12 +120,7 @@ decision_tree <- function(data) {
   
   predictions <- predict(tree_model, model_data, type = "class")
   actual <- model_data$marital
-  table(
-    Predicted = predictions,
-    Actual = model_data$marital
-  )
-  accuracy <- mean(predictions == actual, na.rm = TRUE)
-  print(accuracy)
+  return(evaluate_results(predictions, actual))
 }
 
 
@@ -124,8 +129,8 @@ neural_network <- function(data) {
   nn_model <- nnet(
     marital ~ sex + race + educ + num_lang + coninc + vet_years,
     data = data,
-    size = 5,
-    maxit = 500,
+    size = 6,
+    maxit = 1000,
     decay = 0.01,
     trace = FALSE,
     MaxNWts = 10000
@@ -134,16 +139,25 @@ neural_network <- function(data) {
     "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
   )]), ]
   predictions <- predict(nn_model, newdata = model_data, type = "class")
-  accuracy <- mean(predictions == model_data$marital, na.rm = TRUE)
-  print(accuracy)
+  actual <- model_data$marital
+  return(evaluate_results(predictions, actual))
 }
 
 
+plan(multisession)
+a1 <- future({linear_regression(data)})
+a2 <- future({decision_tree(data)})
+a3 <- future({neural_network(data)})
 
-linear_regression(data)
-decision_tree(data)
-neural_network(data)
+results <- value(list(a1, a2, a3))
 
+######################
+##### Year Split #####
+######################
+
+early_data <- data %>% filter(year == 2002 | year == 2003 | year == 2004)
+
+late_data <- data %>% filter(year == 2022 | year == 2023 | year == 2024)
 
 
 ##################################
