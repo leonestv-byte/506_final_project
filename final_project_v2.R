@@ -285,10 +285,9 @@ late_data <- data %>% filter(year == 2022 | year == 2023 | year == 2024)
 asynchronous_ml_classifier_execution(early_data)
 asynchronous_ml_classifier_execution(late_data)
 
-early_result_dt %<-% bootstrapped_decision_trees(early_data)
-late_result_dt %<-% bootstrapped_decision_trees(late_data)
+early_result_dt <- bootstrapped_decision_trees(early_data)
+late_result_dt <- bootstrapped_decision_trees(late_data)
 
-results <- value(list(early_result_dt, late_result_dt))
 
 early_result_lm <- bootstrap_linear_regression(early_data)
 late_result_lm <- bootstrap_linear_regression(late_data)
@@ -321,6 +320,19 @@ print(ci)
 ci <- quantile(na.omit(late_result_dt$sexes), probs = c(0.025, 0.975))
 print(ci)
 
+prop.test(
+  x = early_result_dt$sexes,
+  n = late_result_dt$sexes,
+  alternative = "two.sided",
+  conf.level = 0.95,
+  correct = TRUE
+)
+
+diff_boot <- na.omit(early_result_dt$sexes - late_result_dt$sexes)
+mean_diff <- mean(diff_boot)
+ci_95 <- quantile(diff_boot, probs = c(0.025, 0.975))
+list(mean_diff = mean_diff, ci_95 = ci_95)
+
 plot(density(na.omit(early_result_dt$conincs)), col = 'blue')
 lines(density(na.omit(late_result_dt$conincs)), col = 'red')
 
@@ -328,6 +340,11 @@ ci <- quantile(na.omit(early_result_dt$conincs), probs = c(0.025, 0.975))
 print(ci)
 ci <- quantile(na.omit(late_result_dt$conincs), probs = c(0.025, 0.975))
 print(ci)
+
+diff_boot <- na.omit(early_result_dt$conincs - late_result_dt$conincs)
+mean_diff <- mean(diff_boot)
+ci_95 <- quantile(diff_boot, probs = c(0.025, 0.975))
+list(mean_diff = mean_diff, ci_95 = ci_95)
 
 plot(density(na.omit(early_result_dt$num_langs)), col = 'blue')
 lines(density(na.omit(late_result_dt$num_langs)), col = 'red')
@@ -337,6 +354,7 @@ print(ci)
 ci <- quantile(na.omit(late_result_dt$num_langs), probs = c(0.025, 0.975))
 print(ci)
 
+
 plot(density(na.omit(early_result_dt$races)), col = 'blue')
 lines(density(na.omit(late_result_dt$races)), col = 'red')
 
@@ -345,8 +363,18 @@ print(ci)
 ci <- quantile(na.omit(late_result_dt$races), probs = c(0.025, 0.975))
 print(ci)
 
+diff_boot <- na.omit(early_result_dt$races - late_result_dt$races)
+mean_diff <- mean(diff_boot)
+ci_95 <- quantile(diff_boot, probs = c(0.025, 0.975))
+list(mean_diff = mean_diff, ci_95 = ci_95)
+
 plot(density(na.omit(early_result_dt$educations)), col = 'blue')
 lines(density(na.omit(late_result_dt$educations)), col = 'red')
+
+diff_boot <- na.omit(early_result_dt$educations - late_result_dt$educations)
+mean_diff <- mean(diff_boot)
+ci_95 <- quantile(diff_boot, probs = c(0.025, 0.975))
+list(mean_diff = mean_diff, ci_95 = ci_95)
 
 ci <- quantile(na.omit(early_result_dt$educations), probs = c(0.025, 0.975))
 print(ci)
