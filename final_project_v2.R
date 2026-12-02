@@ -285,53 +285,72 @@ late_data <- data %>% filter(year == 2022 | year == 2023 | year == 2024)
 asynchronous_ml_classifier_execution(early_data)
 asynchronous_ml_classifier_execution(late_data)
 
-early_result %<-% bootstrapped_decision_trees(early_data)
-late_result %<-% bootstrapped_decision_trees(late_data)
+early_result_dt %<-% bootstrapped_decision_trees(early_data)
+late_result_dt %<-% bootstrapped_decision_trees(late_data)
+
+results <- value(list(early_result_dt, late_result_dt))
+
+early_result_lm <- bootstrap_linear_regression(early_data)
+late_result_lm <- bootstrap_linear_regression(late_data)
 
 
 ######################
 ##### ML Plots   #####
 ######################
 
+# Linear Model Plots
+plot(density(na.omit(early_result_lm$sexes)), col = 'blue')
+lines(density(na.omit(late_result_lm$sexes)), col = 'red')
 
-plot(density(na.omit(early_result$sexes)), col = 'blue')
-lines(density(na.omit(late_result$sexes)), col = 'red')
+plot(density(na.omit(early_result_lm$conincs)), col = 'blue')
+lines(density(na.omit(late_result_lm$conincs)), col = 'red')
 
-ci <- quantile(na.omit(early_result$sexes), probs = c(0.025, 0.975))
+#plot(density(na.omit(early_result_lm$num_langs)), col = 'blue')
+plot(density(na.omit(late_result_lm$num_langs)), col = 'red')
+
+# plot(density(na.omit(early_result_lm$vet_years_list)), col = 'blue')
+plot(density(na.omit(late_result_lm$vet_years_list)), col = 'red')
+
+# Feature Importance Plots
+
+plot(density(na.omit(early_result_dt$sexes)), col = 'blue')
+lines(density(na.omit(late_result_dt$sexes)), col = 'red')
+
+ci <- quantile(na.omit(early_result_dt$sexes), probs = c(0.025, 0.975))
 print(ci)
-ci <- quantile(na.omit(late_result$sexes), probs = c(0.025, 0.975))
-print(ci)
-
-plot(density(na.omit(early_result$conincs)), col = 'blue')
-lines(density(na.omit(late_result$conincs)), col = 'red')
-
-ci <- quantile(na.omit(early_result$conincs), probs = c(0.025, 0.975))
-print(ci)
-ci <- quantile(na.omit(late_result$conincs), probs = c(0.025, 0.975))
-print(ci)
-
-plot(density(na.omit(early_result$num_langs)), col = 'blue')
-lines(density(na.omit(late_result$num_langs)), col = 'red')
-
-ci <- quantile(na.omit(early_result$num_langs), probs = c(0.025, 0.975))
-print(ci)
-ci <- quantile(na.omit(late_result$num_langs), probs = c(0.025, 0.975))
+ci <- quantile(na.omit(late_result_dt$sexes), probs = c(0.025, 0.975))
 print(ci)
 
-plot(density(na.omit(early_result$races)), col = 'blue')
-lines(density(na.omit(late_result$races)), col = 'red')
+plot(density(na.omit(early_result_dt$conincs)), col = 'blue')
+lines(density(na.omit(late_result_dt$conincs)), col = 'red')
 
-ci <- quantile(na.omit(early_result$races), probs = c(0.025, 0.975))
+ci <- quantile(na.omit(early_result_dt$conincs), probs = c(0.025, 0.975))
 print(ci)
-ci <- quantile(na.omit(late_result$races), probs = c(0.025, 0.975))
+ci <- quantile(na.omit(late_result_dt$conincs), probs = c(0.025, 0.975))
 print(ci)
 
-plot(density(na.omit(early_result$educations)), col = 'blue')
-lines(density(na.omit(late_result$educations)), col = 'red')
+plot(density(na.omit(early_result_dt$num_langs)), col = 'blue')
+lines(density(na.omit(late_result_dt$num_langs)), col = 'red')
 
-ci <- quantile(na.omit(early_result$educations), probs = c(0.025, 0.975))
+ci <- quantile(na.omit(early_result_dt$num_langs), probs = c(0.025, 0.975))
 print(ci)
-ci <- quantile(na.omit(late_result$educations), probs = c(0.025, 0.975))
+ci <- quantile(na.omit(late_result_dt$num_langs), probs = c(0.025, 0.975))
+print(ci)
+
+plot(density(na.omit(early_result_dt$races)), col = 'blue')
+lines(density(na.omit(late_result_dt$races)), col = 'red')
+
+ci <- quantile(na.omit(early_result_dt$races), probs = c(0.025, 0.975))
+print(ci)
+ci <- quantile(na.omit(late_result_dt$races), probs = c(0.025, 0.975))
+print(ci)
+
+plot(density(na.omit(early_result_dt$educations)), col = 'blue')
+lines(density(na.omit(late_result_dt$educations)), col = 'red')
+
+ci <- quantile(na.omit(early_result_dt$educations), probs = c(0.025, 0.975))
+print(ci)
+ci <- quantile(na.omit(late_result_dt$educations), probs = c(0.025, 0.975))
 print(ci)
 
 
