@@ -100,6 +100,39 @@ get_bootstrapped_dataset <- function(data) {
 }
 
 
+# Forward Selection
+forward_selection_linear_regression <- function(data) {
+  # Features: sex + race + educ + num_lang + coninc + vet_years
+  model <- lm(as.numeric(marital) ~ sex, data = data) # p value 0.21  
+  model <- lm(as.numeric(marital) ~ race, data = data) # p value 2e-16
+  model <- lm(as.numeric(marital) ~ educ, data = data) # p value 2.2e-16
+  model <- lm(as.numeric(marital) ~ num_lang, data = data) # p value 2e-16
+  model <- lm(as.numeric(marital) ~ coninc, data = data) # p value 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years, data = data) # p value 2e-16
+  # We select vet_years
+  model <- lm(as.numeric(marital) ~ vet_years + coninc, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + num_lang, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + educ, data = data) # 0.04
+  model <- lm(as.numeric(marital) ~ vet_years + race, data = data) #2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + sex, data = data) # 1.81e-11
+  # We select coninc
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + educ, data = data) # 0.04
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + race, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + sex, data = data) # 2e-16
+  # We select num_lang
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + educ, data = data) # 0.05
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + race, data = data) # 2e-16
+  # We select sex
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + educ, data = data) # 0.03
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + race, data = data) # 2e-16
+  # We select race
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + race + educ, data = data) #0.028
+  
+  # Forward selection order is therefore vet_years, coninc, num_lang, sex, and race - education isn't statistically significant, but
+  # we add it nonetheless.
+}
 
 # Linear Regression
 
