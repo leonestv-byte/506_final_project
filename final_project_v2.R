@@ -129,7 +129,6 @@ forward_selection_linear_regression <- function(data) {
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + race, data = data) # 2e-16
   # We select race
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + race + educ, data = data) #0.028
-  
   # Forward selection order is therefore vet_years, coninc, num_lang, sex, and race - education isn't statistically significant, but
   # we add it nonetheless.
 }
@@ -210,6 +209,8 @@ bootstrapped_decision_trees <- function(data) {
   conincs <- numeric(bootstrapped_n)
   vet_years_list <- numeric(bootstrapped_n)
   num_langs <- numeric(bootstrapped_n)
+  educations <- numeric(bootstrapped_n)
+  races <- numeric(bootstrapped_n)
   for (i in 1:bootstrapped_n) {
     bootstrapped_dataset <- get_bootstrapped_dataset(data)
     tree_model <- rpart(
@@ -225,12 +226,16 @@ bootstrapped_decision_trees <- function(data) {
     conincs[i] <- tree_model$variable.importance["coninc"]
     vet_years_list[i] <- tree_model$variable.importance["vet_years"]
     num_langs[i] <- tree_model$variable.importance["num_lang"]
+    educations[i] <- tree_model$variable.importance["educ"]
+    races[i] <- tree_model$variable.importance["race"]
   }
   return(data.frame(
     sexes = sexes, 
     conincs = conincs, 
     vet_years_list = vet_years_list, 
-    num_langs = num_langs
+    num_langs = num_langs,
+    educations = educations,
+    races = races
   ))
 }
 
@@ -280,8 +285,8 @@ late_data <- data %>% filter(year == 2022 | year == 2023 | year == 2024)
 asynchronous_ml_classifier_execution(early_data)
 asynchronous_ml_classifier_execution(late_data)
 
-early_result <- bootstrapped_decision_trees(early_data)
-late_result <- bootstrapped_decision_trees(late_data)
+early_result %<-% bootstrapped_decision_trees(early_data)
+late_result %<-% bootstrapped_decision_trees(late_data)
 
 
 ######################
@@ -292,11 +297,43 @@ late_result <- bootstrapped_decision_trees(late_data)
 plot(density(na.omit(early_result$sexes)), col = 'blue')
 lines(density(na.omit(late_result$sexes)), col = 'red')
 
+ci <- quantile(na.omit(early_result$sexes), probs = c(0.025, 0.975))
+print(ci)
+ci <- quantile(na.omit(late_result$sexes), probs = c(0.025, 0.975))
+print(ci)
+
 plot(density(na.omit(early_result$conincs)), col = 'blue')
 lines(density(na.omit(late_result$conincs)), col = 'red')
 
+ci <- quantile(na.omit(early_result$conincs), probs = c(0.025, 0.975))
+print(ci)
+ci <- quantile(na.omit(late_result$conincs), probs = c(0.025, 0.975))
+print(ci)
+
 plot(density(na.omit(early_result$num_langs)), col = 'blue')
 lines(density(na.omit(late_result$num_langs)), col = 'red')
+
+ci <- quantile(na.omit(early_result$num_langs), probs = c(0.025, 0.975))
+print(ci)
+ci <- quantile(na.omit(late_result$num_langs), probs = c(0.025, 0.975))
+print(ci)
+
+plot(density(na.omit(early_result$races)), col = 'blue')
+lines(density(na.omit(late_result$races)), col = 'red')
+
+ci <- quantile(na.omit(early_result$races), probs = c(0.025, 0.975))
+print(ci)
+ci <- quantile(na.omit(late_result$races), probs = c(0.025, 0.975))
+print(ci)
+
+plot(density(na.omit(early_result$educations)), col = 'blue')
+lines(density(na.omit(late_result$educations)), col = 'red')
+
+ci <- quantile(na.omit(early_result$educations), probs = c(0.025, 0.975))
+print(ci)
+ci <- quantile(na.omit(late_result$educations), probs = c(0.025, 0.975))
+print(ci)
+
 
 ##################################
 ##### Descriptive Statistics #####
