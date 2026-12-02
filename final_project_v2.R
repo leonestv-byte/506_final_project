@@ -139,7 +139,6 @@ bootstrap_linear_regression <- function(data) {
     vet_years_list = vet_years_list, 
     num_langs = num_langs
   ))
-  
 }
 
 
@@ -170,6 +169,36 @@ decision_tree <- function(data, show_interpretation = FALSE) {
   predictions <- predict(tree_model, model_data, type = "class")
   actual <- model_data$marital
   return(evaluate_results(predictions, actual))
+}
+
+bootstrapped_decision_trees <- function(data) {
+  bootstrapped_n <- 100
+  sexes <- numeric(bootstrapped_n)
+  conincs <- numeric(bootstrapped_n)
+  vet_years_list <- numeric(bootstrapped_n)
+  num_langs <- numeric(bootstrapped_n)
+  for (i in 1:bootstrapped_n) {
+    bootstrapped_dataset <- get_bootstrapped_dataset(data)
+    tree_model <- rpart(
+      marital ~ sex + race + educ + num_lang + coninc + vet_years,
+      data = bootstrapped_dataset,
+      method = "class",
+      control = rpart.control(
+        maxdepth = 10,
+        cp = 0.01
+      )
+    )
+    sexes[i] <- tree_model$variable.importance["sex"]
+    conincs[i] <- tree_model$variable.importance["coninc"]
+    vet_years_list[i] <- tree_model$variable.importance["vet_years"]
+    num_langs[i] <- tree_model$variable.importance["num_lang"]
+  }
+  return(data.frame(
+    sexes = sexes, 
+    conincs = conincs, 
+    vet_years_list = vet_years_list, 
+    num_langs = num_langs
+  ))
 }
 
 
