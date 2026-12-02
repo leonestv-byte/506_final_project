@@ -93,6 +93,12 @@ evaluate_results <- function(predictions, actual) {
   return(accuracy)
 }
 
+get_bootstrapped_dataset <- function(data) {
+  n <- nrow(data)
+  boot_indices <- sample(1:n, size = n, replace = TRUE)
+  return(data[boot_indices, , drop = FALSE])
+}
+
 
 
 # Linear Regression
@@ -109,6 +115,31 @@ linear_regression <- function(data, show_interpretation = FALSE) {
     print_coefficients(model)
   }
   return(evaluate_results(predictions, actual))
+}
+
+# Bootstrapped Linear Regression
+
+bootstrap_linear_regression <- function(data) {
+  bootstrapped_n <- 100
+  sexes <- numeric(bootstrapped_n)
+  conincs <- numeric(bootstrapped_n)
+  vet_years_list <- numeric(bootstrapped_n)
+  num_langs <- numeric(bootstrapped_n)
+  for (i in 1:bootstrapped_n) {
+    bootstrapped_dataset <- get_bootstrapped_dataset(data)
+    model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = bootstrapped_dataset)
+    sexes[i] <- coef(model)["sex2"]
+    conincs[i] <- coef(model)["coninc"]
+    vet_years_list[i] <- coef(model)["vet_years"]
+    num_langs[i] <- coef(model)["num_lang"]
+  }
+  return(data.frame(
+    sexes = sexes, 
+    conincs = conincs, 
+    vet_years_list = vet_years_list, 
+    num_langs = num_langs
+  ))
+  
 }
 
 
