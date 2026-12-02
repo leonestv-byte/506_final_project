@@ -4,6 +4,9 @@ library(haven)
 library(dplyr)
 library(tidyr)
 library(ggplot2)
+library(rpart)
+library(rpart.plot)
+library(nnet)
 
 raw_df <- read_dta("gss7224_r3a.dta")
 
@@ -80,65 +83,66 @@ table(data$num_lang, useNA = "always")
 ############################
 
 # Linear Regression
+linear_regression <- function(data) {
+  model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = data)
+  predictions <- round(predict(model, newdata = data))
+  actual <- as.numeric(data$marital)
+  accuracy <- mean(predictions == actual, na.rm = TRUE)
+  print(accuracy)
+}
 
-model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = data)
-
-residuals(model)
 
 
 # Decision Trees
-
-library(rpart)
-library(rpart.plot)
-
-tree_model <- rpart(
-  marital ~ sex + race + educ + num_lang + coninc + vet_years,
-  data = data,
-  method = "class",
-  control = rpart.control(
-    maxdepth = 10,
-    cp = 0.01
+decision_tree <- function(data) {
+  tree_model <- rpart(
+    marital ~ sex + race + educ + num_lang + coninc + vet_years,
+    data = data,
+    method = "class",
+    control = rpart.control(
+      maxdepth = 10,
+      cp = 0.01
+    )
   )
-)
+  model_data <- data[complete.cases(data[, c(
+    "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
+  )]), ]
+  
+  predictions <- predict(tree_model, model_data, type = "class")
+  actual <- model_data$marital
+  table(
+    Predicted = predictions,
+    Actual = model_data$marital
+  )
+  accuracy <- mean(predictions == actual, na.rm = TRUE)
+  print(accuracy)
+}
 
-model_data <- data[complete.cases(data[, c(
-  "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
-)]), ]
-
-predictions <- predict(tree_model, model_data, type = "class")
-
-table(
-  Predicted = predictions,
-  Actual = model_data$marital
-)
 
 # Neural Networks
-library(nnet)
+neural_network <- function(data) {
+  nn_model <- nnet(
+    marital ~ sex + race + educ + num_lang + coninc + vet_years,
+    data = data,
+    size = 5,
+    maxit = 500,
+    decay = 0.01,
+    trace = FALSE,
+    MaxNWts = 10000
+  )
+  model_data <- data[complete.cases(data[, c(
+    "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
+  )]), ]
+  predictions <- predict(nn_model, newdata = model_data, type = "class")
+  accuracy <- mean(predictions == model_data$marital, na.rm = TRUE)
+  print(accuracy)
+}
 
-nn_model <- nnet(
-  marital ~ sex + race + educ + num_lang + coninc + vet_years,
-  data = data,
-  size = 5,
-  maxit = 500,
-  decay = 0.01,
-  trace = FALSE,
-  MaxNWts = 10000
-)
 
-# 3. View predictions
-predictions <- predict(nn_model, newdata = model_data, type = "class")
 
-# Confusion matrix
-table(
-  Predicted = predictions,
-  Actual = model_data$marital
-)
-
-# Accuracy
-accuracy <- mean(predictions == model_data$marital, na.rm = TRUE)
-
-cat("Accuracy:", round(accuracy * 100, 2), "%\n")
-
+linear_regression(data)
+decision_tree(data)
+neural_network(data)
 
 
 
