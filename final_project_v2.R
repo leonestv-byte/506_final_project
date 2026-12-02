@@ -93,17 +93,32 @@ evaluate_results <- function(predictions, actual) {
   return(accuracy)
 }
 
+
+
 # Linear Regression
+
+print_coefficients <- function(model) {
+  print(summary(model)$coefficients)
+}
+
 linear_regression <- function(data, show_interpretation = FALSE) {
   model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = data)
   predictions <- round(predict(model, newdata = data))
   actual <- as.numeric(data$marital)
+  if (show_interpretation) {
+    print_coefficients(model)
+  }
   return(evaluate_results(predictions, actual))
 }
 
 
 
 # Decision Trees
+
+print_feature_importance <- function(tree_model) {
+  print(tree_model$variable.importance)
+}
+
 decision_tree <- function(data, show_interpretation = FALSE) {
   tree_model <- rpart(
     marital ~ sex + race + educ + num_lang + coninc + vet_years,
@@ -117,6 +132,9 @@ decision_tree <- function(data, show_interpretation = FALSE) {
   model_data <- data[complete.cases(data[, c(
     "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
   )]), ]
+  if (show_interpretation) {
+    print_feature_importance(tree_model)
+  }
   
   predictions <- predict(tree_model, model_data, type = "class")
   actual <- model_data$marital
