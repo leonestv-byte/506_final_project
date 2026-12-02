@@ -387,13 +387,26 @@ print(ci)
 ##################################
 
 
-# Pearson's R
-cor(data$num_lang, as.numeric(data$marital), use = "complete.obs")
-# Spearman's Rho
-cor(data$num_lang, as.numeric(data$marital), method = "spearman", use = "complete.obs")
+get_correlations <- function(data, type) {
+  print(paste(type, " sex: ", cor(as.numeric(data$sex), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " race: ", cor(as.numeric(data$race), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " coninc: ", cor(as.numeric(data$coninc), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " education: ", cor(as.numeric(data$educ), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " vet_years: ", cor(as.numeric(data$vet_years), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " num_lang: ", cor(as.numeric(data$num_lang), as.numeric(data$marital), use = "complete.obs", method = type)))
+}
+
+
+get_correlations(early_data, "pearson")
+get_correlations(late_data, "pearson")
+get_correlations(early_data, "spearman")
+get_correlations(late_data, "spearman")
+
 
 # Expected Value
 mean(as.numeric(data$marital), na.rm = TRUE)
+mean(as.numeric(early_data$marital), na.rm = TRUE)
+mean(as.numeric(late_data$marital), na.rm = TRUE)
 
 data %>%
   group_by(sex) %>%
@@ -437,4 +450,6 @@ ggplot(marital_summary, aes(x = year, y = n, color = marital)) +
   ) +
   theme_minimal()
 
+year_averages <- data %>% group_by(year) %>% summarize(expected_marital = mean(as.numeric(marital)))
 
+acf(year_averages)
