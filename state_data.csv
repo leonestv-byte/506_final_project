@@ -1,0 +1,52 @@
+# Title: October 2026 Contiguous U.S. Statewide Average Temperature
+# Units: Degrees Fahrenheit
+# Note: Period of Record: 132 Years
+ID,Name,Value,Anomaly (1901-2000 base period),Rank,1901-2000 Mean
+1,Alabama,66.9,3,113,63.9
+2,Arizona,63.8,2.8,111,61
+3,Arkansas,67.9,6.1,131,61.8
+4,California,63.6,4.1,118,59.5
+5,Colorado,52,5.5,129,46.5
+6,Connecticut,53.7,2.7,109,51
+7,Delaware,60.6,4.2,122,56.4
+8,Florida,75.2,2.9,117,72.3
+9,Georgia,67.2,3,115,64.2
+10,Idaho,48.9,4.8,130,44.1
+11,Illinois,61.9,7.3,130,54.6
+12,Indiana,60.3,6.4,128,53.9
+13,Iowa,59.2,7.8,130,51.4
+14,Kansas,63.4,6.9,130,56.5
+15,Kentucky,62.4,5.4,125,57
+16,Louisiana,71.6,4.2,127,67.4
+17,Maine,45.2,0.9,82,44.3
+18,Maryland,59.8,4,121,55.8
+19,Massachusetts,52,2,98,50
+20,Michigan,53.5,6,125,47.5
+21,Minnesota,51.5,6.5,128,45
+22,Mississippi,69,4.6,126,64.4
+23,Missouri,64.6,7.6,131,57
+24,Montana,46.2,3,113,43.2
+25,Nebraska,57.4,6.6,129,50.8
+26,Nevada,54.9,4.2,121,50.7
+27,New Hampshire,47.4,1.6,93,45.8
+28,New Jersey,57.3,3.3,112,54
+29,New Mexico,58.5,4.4,128,54.1
+30,New York,50.4,2.4,104,48
+31,North Carolina,63,3.4,120,59.6
+32,North Dakota,48,4,118,44
+33,Ohio,58,5.2,125,52.8
+34,Oklahoma,67.3,5.7,129,61.6
+35,Oregon,51.5,3.4,123,48.1
+36,Pennsylvania,53.9,3.3,117,50.6
+37,Rhode Island,54.1,2.2,101,51.9
+38,South Carolina,66,2.8,110,63.2
+39,South Dakota,53.3,5.5,126,47.8
+40,Tennessee,64,5.2,126,58.8
+41,Texas,70.4,4.3,126,66.1
+42,Utah,53.4,4.5,126,48.9
+43,Vermont,46.4,1.2,84,45.2
+44,Virginia,60,3.8,121,56.2
+45,Washington,49.5,2.3,116,47.2
+46,West Virginia,57.3,4,121,53.3
+47,Wisconsin,54.1,7.3,129,46.8
+48,Wyoming,49,6.5,131,42.5
