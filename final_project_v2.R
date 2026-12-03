@@ -1,5 +1,6 @@
 install.packages("haven")
 
+library(tidyverse)
 library(haven)
 library(dplyr)
 library(tidyr)
@@ -13,13 +14,61 @@ raw_df <- read_dta("gss7224_r3a.dta")
 
 df <- raw_df
 
+############################
+##### Regional Weather #####
+############################
+
+weather <- read_csv(
+  "https://aidb.si/d/us-state-annual-temperature-and-precipitation.csv"
+)
+
+state_regions <- tribble(
+  ~state, ~region,
+  "Connecticut", 1,
+  "Maine", 1,
+  "Massachusetts", 1,
+  "New Hampshire", 1,
+  "Rhode Island", 1,
+  "Vermont", 1,
+  
+  "New Jersey", 2,
+  "New York", 2,
+  "Pennsylvania", 2,
+  
+  "Illinois", 3,
+  "Indiana", 3,
+  "Michigan", 3,
+  "Ohio", 3,
+  "Wisconsin", 3,
+  
+  "Iowa", 4,
+  "Kansas", 4,
+  "Minnesota", 4,
+  "Missouri", 4,
+  "Nebraska", 4,
+  "North Dakota", 4,
+  "South Dakota", 4
+)
+
+regional_weather <- weather %>%
+  group_by(region, year) %>%
+  summarise(
+    avg_temp = mean(avg_temp_f, na.rm = TRUE)
+  )
+
+df <- df %>%
+  left_join(
+    regional_weather,
+    by = c("region", "year")
+  )
+
 #########################
 ##### Data Cleaning #####
 #########################
 
 # prestige, occupational status, age, sex, race, education, household income, language, veteran status
 
-data <- df %>% select(year, marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
+data <- df %>% select(region, happy, year, marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
 
 factorize_data <- function(data) {
   data$marital <- factor(data$marital)
@@ -282,6 +331,12 @@ early_data <- data %>% filter(year == 2002 | year == 2003 | year == 2004)
 
 late_data <- data %>% filter(year == 2022 | year == 2023 | year == 2024)
 
+tab <- table(early_data$marital, useNA = "always")
+prop.table(tab) * 100
+
+tab <- table(late_data$marital, useNA = "always")
+prop.table(tab) * 100
+
 asynchronous_ml_classifier_execution(early_data)
 asynchronous_ml_classifier_execution(late_data)
 
@@ -452,4 +507,4 @@ ggplot(marital_summary, aes(x = year, y = n, color = marital)) +
 
 year_averages <- data %>% group_by(year) %>% summarize(expected_marital = mean(as.numeric(marital)))
 
-acf(year_averages)
+acf(year_averages$expected_marital)
