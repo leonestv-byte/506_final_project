@@ -154,6 +154,8 @@ get_bootstrapped_dataset <- function(data) {
 
 # Forward Selection
 forward_selection_linear_regression <- function(data) {
+  # TODO: Redo with new variables.
+
   # Features: sex + race + educ + num_lang + coninc + vet_years
   model <- lm(as.numeric(marital) ~ sex, data = data) # p value 0.21  
   model <- lm(as.numeric(marital) ~ race, data = data) # p value 2e-16
