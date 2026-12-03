@@ -68,7 +68,7 @@ df <- df %>%
 
 # prestige, occupational status, age, sex, race, education, household income, language, veteran status
 
-data <- df %>% select(region, happy, year, marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
+data <- df %>% select(avg_temp, wrkstat, region, happy, year, marital, prestige, occ, sex, race, educ, coninc, othlang, othlang1, othlang2, vetyears)
 
 factorize_data <- function(data) {
   data$marital <- factor(data$marital)
@@ -77,6 +77,9 @@ factorize_data <- function(data) {
   data$sex <- factor(data$sex)
   data$race <- factor(data$race)
   data$educ <- factor(data$educ)
+  data$region <- factor(data$region)
+  data$wrkstat <- factor(data$wrkstat)
+  data$happy <- factor(data$happy)
   return(data)
 }
 
@@ -101,20 +104,20 @@ n_lang <- function(othlang, othlang1, othlang2) {
 clean_other_languages <- function(data) {
   data %>%
     mutate(num_lang = n_lang(othlang, othlang1, othlang2)) %>%
-    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vetyears, year)
+    select(avg_temp, wrkstat, region, happy, num_lang, marital, prestige, occ, sex, race, educ, coninc, vetyears, year)
 }
 
 clean_vet_years <- function(data) {
   data %>%
     mutate(vet_years = n_vet_years(vetyears)) %>%
-    select(num_lang, marital, prestige, occ, sex, race, educ, coninc, vet_years, year)
+    select(avg_temp, wrkstat, region, happy, num_lang, marital, prestige, occ, sex, race, educ, coninc, vet_years, year)
 }
 
 df <- clean_other_languages(df)
 df <- clean_vet_years(df)
 
 data <- df %>%
-  select(year, marital, prestige, occ, sex, race, educ, coninc, num_lang, vet_years) %>%
+  select(avg_temp, wrkstat, region, happy, year, marital, prestige, occ, sex, race, educ, coninc, num_lang, vet_years) %>%
   factorize_data()
 
 # Remove NA's
