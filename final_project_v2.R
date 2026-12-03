@@ -9,6 +9,7 @@ library(rpart)
 library(rpart.plot)
 library(nnet)
 library(future)
+library(lubridate)
 
 raw_df <- read_dta("gss7224_r3a.dta")
 
@@ -19,8 +20,13 @@ df <- raw_df
 ############################
 
 weather <- read_csv(
-  "https://aidb.si/d/us-state-annual-temperature-and-precipitation.csv"
+  "https://api.climatedata.dev/v1/us-climate/download/us-climate.csv"
 )
+write_csv(weather, "us_climate.csv")
+
+# weather <- read_csv(
+#  "https://aidb.si/d/us-state-annual-temperature-and-precipitation.csv"
+# )
 
 state_regions <- tribble(
   ~state, ~region,
@@ -50,10 +56,38 @@ state_regions <- tribble(
   "South Dakota", 4
 )
 
-regional_weather <- weather %>%
+state_lookup <- tibble(
+  state_abbr = tolower(state.abb),
+  state = state.name
+)
+
+state_weather <- weather %>%
+  filter(series == "tavg") %>%
+  mutate(
+    state_abbr = str_remove(location, "^us-"),
+    year = as.integer(substr(date, 1, 4)),
+    month_date = as.Date(paste0(date, "-01")),
+    days = days_in_month(month_date)
+  ) %>%
+  left_join(state_lookup, by = "state_abbr") %>%
+  filter(!is.na(state)) %>%
+  group_by(state, year) %>%
+  summarise(
+    avg_temp_f = if (all(is.na(value))) {
+      NA_real_
+    } else {
+      weighted.mean(value, days, na.rm = TRUE)
+    },
+    .groups = "drop"
+  )
+
+regional_weather <- state_weather %>%
+  left_join(state_regions, by = "state") %>%
+  filter(!is.na(region)) %>%
   group_by(region, year) %>%
   summarise(
-    avg_temp = mean(avg_temp_f, na.rm = TRUE)
+    avg_temp = mean(avg_temp_f, na.rm = TRUE),
+    .groups = "drop"
   )
 
 df <- df %>%
@@ -61,6 +95,7 @@ df <- df %>%
     regional_weather,
     by = c("region", "year")
   )
+
 
 #########################
 ##### Data Cleaning #####
@@ -154,37 +189,69 @@ get_bootstrapped_dataset <- function(data) {
 
 # Forward Selection
 forward_selection_linear_regression <- function(data) {
-  # TODO: Redo with new variables.
-
-  # Features: sex + race + educ + num_lang + coninc + vet_years
   model <- lm(as.numeric(marital) ~ sex, data = data) # p value 0.21  
   model <- lm(as.numeric(marital) ~ race, data = data) # p value 2e-16
   model <- lm(as.numeric(marital) ~ educ, data = data) # p value 2.2e-16
   model <- lm(as.numeric(marital) ~ num_lang, data = data) # p value 2e-16
   model <- lm(as.numeric(marital) ~ coninc, data = data) # p value 2e-16
-  model <- lm(as.numeric(marital) ~ vet_years, data = data) # p value 2e-16
+  model <- lm(as.numeric(marital) ~ avg_temp, data = data) # p value 2e-16
+  model <- lm(as.numeric(marital) ~ wrkstat, data = data) # p value 2e-16
+  model <- lm(as.numeric(marital) ~ happy, data = data) # p value 2e-16
+  model <- lm(as.numeric(marital) ~ region, data = data) # p value 0.22, 4.28e-09
   # We select vet_years
   model <- lm(as.numeric(marital) ~ vet_years + coninc, data = data) # 2e-16
   model <- lm(as.numeric(marital) ~ vet_years + num_lang, data = data) # 2e-16
   model <- lm(as.numeric(marital) ~ vet_years + educ, data = data) # 0.04
   model <- lm(as.numeric(marital) ~ vet_years + race, data = data) #2e-16
   model <- lm(as.numeric(marital) ~ vet_years + sex, data = data) # 1.81e-11
+  model <- lm(as.numeric(marital) ~ vet_years + avg_temp, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + wrkstat, data = data) # 0.331, 2.04e-15
+  model <- lm(as.numeric(marital) ~ vet_years + happy, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + region, data = data) # 2e-16, 0.119
   # We select coninc
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang, data = data) # 2e-16
   model <- lm(as.numeric(marital) ~ vet_years + coninc + educ, data = data) # 0.04
   model <- lm(as.numeric(marital) ~ vet_years + coninc + race, data = data) # 2e-16
   model <- lm(as.numeric(marital) ~ vet_years + coninc + sex, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + avg_temp, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + wrkstat, data = data) # 0.7524, 0.0923 
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + happy, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + region, data = data) # 2e-16
   # We select num_lang
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex, data = data) # 2e-16
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + educ, data = data) # 0.05
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + race, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + avg_temp, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + wrkstat, data = data) # 0.9063, 0.0794 
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + happy, data = data) # 2e-16 
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + region, data = data) # 2e-16 
   # We select sex
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + educ, data = data) # 0.03
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + race, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + wrkstat, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + happy, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + region, data = data) # <2e-16 
+  # We select avg_temp
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + educ, data = data) # 0.03
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + race, data = data) #2e-16 
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + wrkstat, data = data) # 0.860, 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + region, data = data) #2e-16 
+  # We select happy
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + educ, data = data) # 0.11533
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + wrkstat, data = data) # 0.02
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + region, data = data) # 2e-16, etc.
   # We select race
-  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + race + educ, data = data) #0.028
-  # Forward selection order is therefore vet_years, coninc, num_lang, sex, and race - education isn't statistically significant, but
-  # we add it nonetheless.
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race + educ, data = data) # 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race + wrkstat , data = data) # 0.41, 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race + region, data = data) # 2e-16 
+  # We select region
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race + region + wrkstat, data = data) # 0.88, 2e-16
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race + region + educ , data = data) # 0.08, 0.019
+  # We select education
+  model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race + region + educ + wrkstat, data = data) #0.44, 0.04
 }
 
 # Linear Regression
