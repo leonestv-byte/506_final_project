@@ -254,6 +254,16 @@ forward_selection_linear_regression <- function(data) {
   model <- lm(as.numeric(marital) ~ vet_years + coninc + num_lang + sex + avg_temp + happy + race + region + educ + wrkstat, data = data) #0.44, 0.04
 }
 
+# Backwards Selection
+backwards_selection <- function(data) {
+  full_model <- lm(as.numeric(marital) ~ ., data = data)
+  back_aic <- step(full_model, direction = "backward")
+  summary(back_aic)
+  # Step:  AIC=14295.94
+  # as.numeric(marital) ~ wrkstat + region + happy + year + occ + 
+  #  race + educ + coninc + vet_years
+}
+
 # Linear Regression
 
 print_coefficients <- function(model) {
