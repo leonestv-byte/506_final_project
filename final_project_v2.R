@@ -286,9 +286,24 @@ print_coefficients <- function(model) {
 }
 
 linear_regression <- function(data, show_interpretation = FALSE) {
-  model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = data)
+  model <- lm(as.numeric(marital) ~ polviews + avg_temp + happy + sex + race + educ + num_lang + coninc + vet_years, data = data)
   predictions <- round(predict(model, newdata = data))
   actual <- as.numeric(data$marital)
+  if (show_interpretation) {
+    print_coefficients(model)
+  }
+  return(evaluate_results(predictions, actual))
+}
+
+linear_regression_train_test <- function(data, show_interpretation = FALSE) {
+  
+  train_indices <- sample(seq_len(nrow(data)), size = floor(0.8 * nrow(data)))
+  train_data <- data[train_indices, ]
+  test_data  <- data[-train_indices, ]
+  
+  model <- lm(as.numeric(marital) ~ polviews + avg_temp + happy + sex + race + educ + coninc + vet_years, data = train_data)
+  predictions <- round(predict(model, newdata = test_data))
+  actual <- as.numeric(test_data$marital)
   if (show_interpretation) {
     print_coefficients(model)
   }
@@ -302,20 +317,24 @@ bootstrap_linear_regression <- function(data) {
   sexes <- numeric(bootstrapped_n)
   conincs <- numeric(bootstrapped_n)
   vet_years_list <- numeric(bootstrapped_n)
-  num_langs <- numeric(bootstrapped_n)
+  num_langs <- numeric(bootstrapped_n) 
+  happy3 <- numeric(bootstrapped_n)
+  avg_temps <- numeric(bootstrapped_n)
   for (i in 1:bootstrapped_n) {
     bootstrapped_dataset <- get_bootstrapped_dataset(data)
-    model <- lm(as.numeric(marital) ~ sex + race + educ + num_lang + coninc + vet_years, data = bootstrapped_dataset)
+    model <- lm(as.numeric(marital) ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + num_lang + coninc + vet_years, data = bootstrapped_dataset)
     sexes[i] <- coef(model)["sex2"]
     conincs[i] <- coef(model)["coninc"]
     vet_years_list[i] <- coef(model)["vet_years"]
     num_langs[i] <- coef(model)["num_lang"]
+    avg_temps[i] <- coef(model)["avg_temp"]
+    happy3[i] <- coef(model)["happy3"]
   }
   return(data.frame(
     sexes = sexes, 
     conincs = conincs, 
-    vet_years_list = vet_years_list, 
-    num_langs = num_langs
+    avg_temps = avg_temps,
+    not_happy = happy3
   ))
 }
 
@@ -329,7 +348,7 @@ print_feature_importance <- function(tree_model) {
 
 decision_tree <- function(data, show_interpretation = FALSE) {
   tree_model <- rpart(
-    marital ~ sex + race + educ + num_lang + coninc + vet_years,
+    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc + vet_years,
     data = data,
     method = "class",
     control = rpart.control(
@@ -338,7 +357,7 @@ decision_tree <- function(data, show_interpretation = FALSE) {
     )
   )
   model_data <- data[complete.cases(data[, c(
-    "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
+    "marital", "polviews", "wrkstat", "avg_temp", "happy", "sex", "race", "educ", "coninc", "vet_years"
   )]), ]
   if (show_interpretation) {
     print_feature_importance(tree_model)
@@ -349,6 +368,32 @@ decision_tree <- function(data, show_interpretation = FALSE) {
   return(evaluate_results(predictions, actual))
 }
 
+decision_tree_train_test <- function(data) {
+  
+  train_indices <- sample(seq_len(nrow(data)), size = floor(0.8 * nrow(data)))
+  train_data <- data[train_indices, ]
+  test_data  <- data[-train_indices, ]
+  
+  tree_model <- rpart(
+    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc + vet_years,
+    data = train_data,
+    method = "class",
+    control = rpart.control(
+      maxdepth = 10,
+      cp = 0.01
+    )
+  )
+  model_data <- test_data[complete.cases(test_data[, c(
+    "marital", "polviews", "wrkstat", "avg_temp", "happy", "sex", "race", "educ", "coninc", "vet_years"
+  )]), ]
+
+  
+  predictions <- predict(tree_model, model_data, type = "class")
+  actual <- model_data$marital
+  return(evaluate_results(predictions, actual))
+  
+}
+
 bootstrapped_decision_trees <- function(data) {
   bootstrapped_n <- 100
   sexes <- numeric(bootstrapped_n)
@@ -357,10 +402,14 @@ bootstrapped_decision_trees <- function(data) {
   num_langs <- numeric(bootstrapped_n)
   educations <- numeric(bootstrapped_n)
   races <- numeric(bootstrapped_n)
+  polviews <- numeric(bootstrapped_n)
+  wrkstat <- numeric(bootstrapped_n)
+  avg_temp <- numeric(bootstrapped_n)
+  happy <- numeric(bootstrapped_n)
   for (i in 1:bootstrapped_n) {
     bootstrapped_dataset <- get_bootstrapped_dataset(data)
     tree_model <- rpart(
-      marital ~ sex + race + educ + num_lang + coninc + vet_years,
+      marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc + vet_years,
       data = bootstrapped_dataset,
       method = "class",
       control = rpart.control(
@@ -368,6 +417,10 @@ bootstrapped_decision_trees <- function(data) {
         cp = 0.01
       )
     )
+    wrkstat[i] <- tree_model$variable.importance["wrkstat"]
+    avg_temp[i] <- tree_model$variable.importance["avg_temp"]
+    happy[i] <- tree_model$variable.importance["happy"]
+    polviews[i] <- tree_model$variable.importance["polviews"]
     sexes[i] <- tree_model$variable.importance["sex"]
     conincs[i] <- tree_model$variable.importance["coninc"]
     vet_years_list[i] <- tree_model$variable.importance["vet_years"]
@@ -377,11 +430,15 @@ bootstrapped_decision_trees <- function(data) {
   }
   return(data.frame(
     sexes = sexes, 
+    avg_temp = avg_temp,
     conincs = conincs, 
     vet_years_list = vet_years_list, 
     num_langs = num_langs,
     educations = educations,
-    races = races
+    races = races,
+    wrkstat = wrkstat,
+    polviews = polviews,
+    happy = happy
   ))
 }
 
@@ -389,16 +446,40 @@ bootstrapped_decision_trees <- function(data) {
 # Neural Networks
 neural_network <- function(data, show_interpretation = FALSE) {
   nn_model <- nnet(
-    marital ~ sex + race + educ + num_lang + coninc + vet_years,
+    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc,
     data = data,
-    size = 6,
+    size = 8,
     maxit = 1000,
     decay = 0.01,
     trace = FALSE,
     MaxNWts = 10000
   )
   model_data <- data[complete.cases(data[, c(
-    "marital", "sex", "race", "educ", "num_lang", "coninc", "vet_years"
+    "marital", "wrkstat", "avg_temp", "happy", "polviews", "sex", "race", "educ", "coninc"
+  )]), ]
+  predictions <- predict(nn_model, newdata = model_data, type = "class")
+  actual <- model_data$marital
+  return(evaluate_results(predictions, actual))
+}
+
+neural_network_train_test <- function(data, show_interpretation = FALSE) {
+  
+  train_indices <- sample(seq_len(nrow(data)), size = floor(0.8 * nrow(data)))
+  train_data <- data[train_indices, ]
+  test_data  <- data[-train_indices, ]
+  
+  
+  nn_model <- nnet(
+    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc,
+    data = train_data,
+    size = 8,
+    maxit = 1000,
+    decay = 0.01,
+    trace = FALSE,
+    MaxNWts = 10000
+  )
+  model_data <- test_data[complete.cases(test_data[, c(
+    "marital", "wrkstat", "avg_temp", "happy", "polviews", "sex", "race", "educ", "coninc"
   )]), ]
   predictions <- predict(nn_model, newdata = model_data, type = "class")
   actual <- model_data$marital
@@ -605,3 +686,107 @@ ggplot(marital_summary, aes(x = year, y = n, color = marital)) +
 year_averages <- data %>% group_by(year) %>% summarize(expected_marital = mean(as.numeric(marital)))
 
 acf(year_averages$expected_marital)
+
+
+
+###################
+##### Graphs  #####
+###################
+
+# DT
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+early_long <- early_result_dt %>%
+  select(-vet_years_list, -num_langs) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "feature",
+    values_to = "importance"
+  ) %>%
+  mutate(period = "2002-2004")
+
+late_long <- late_result_dt %>%
+  select(-vet_years_list, -num_langs) %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "feature",
+    values_to = "importance"
+  ) %>%
+  mutate(period = "2022-2024")
+
+combined_dt <- bind_rows(early_long, late_long)
+
+ggplot(combined_dt,
+       aes(x = feature,
+           y = importance,
+           fill = period)) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8),
+    alpha = 0.7,
+    na.rm = TRUE
+  ) +
+  labs(
+    title = "2002-2004 vs. 2022-2024 Decision Tree Feature Importance",
+    x = "Feature",
+    y = "Bootstrapped Feature Importance",
+    fill = "Period"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ),
+    legend.position = "top"
+  )
+
+
+# LM
+
+early_lm_long <- early_result_lm %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "feature",
+    values_to = "importance"
+  ) %>%
+  mutate(period = "2002-2004")
+
+late_lm_long <- late_result_lm %>%
+  pivot_longer(
+    cols = everything(),
+    names_to = "feature",
+    values_to = "importance"
+  ) %>%
+  mutate(period = "2022-2024")
+
+combined_lm_dt <- bind_rows(
+  early_lm_long,
+  late_lm_long
+)
+
+ggplot(combined_lm_dt,
+       aes(x = feature,
+           y = importance,
+           fill = period)) +
+  geom_boxplot(
+    position = position_dodge(width = 0.8),
+    alpha = 0.7,
+    na.rm = TRUE
+  ) +
+  labs(
+    title = "2002-2004 vs. 2022-2024 Feature Importance (Linear Regression Models)",
+    x = "Feature",
+    y = "Bootstrapped Feature Importance",
+    fill = "Period"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 45,
+      hjust = 1
+    ),
+    legend.position = "top"
+  )
