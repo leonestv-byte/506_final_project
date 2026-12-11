@@ -693,6 +693,11 @@ list(mean_diff = mean_diff, ci_95 = ci_95)
 plot(density(na.omit(early_result_dt$conincs)), col = 'blue')
 lines(density(na.omit(late_result_dt$conincs)), col = 'red')
 
+
+#################################
+##### Confidence Intervals  #####
+#################################
+
 ci <- quantile(na.omit(early_result_dt$conincs), probs = c(0.025, 0.975))
 print(ci)
 ci <- quantile(na.omit(late_result_dt$conincs), probs = c(0.025, 0.975))
@@ -749,13 +754,13 @@ get_correlations <- function(data, period) {
     mutate(Period = period)
 }
 
-# Generate correlations
+
 correlation_table <- bind_rows(
   get_correlations(early_data, "Early"),
   get_correlations(late_data, "Late")
 )
 
-# Format as comparison table
+
 correlation_table <- correlation_table %>%
   pivot_wider(
     names_from = c(Period, Method),
@@ -768,7 +773,6 @@ correlation_table <- correlation_table %>%
     `Late Spearman (ρ)` = Late_spearman
   )
 
-# Display table
 kable(
   correlation_table,
   digits = 3,
@@ -783,7 +787,9 @@ kable(
 
 
 
-# Expected Value
+##################################
+##### Expected Values        #####
+##################################
 mean(as.numeric(data$marital), na.rm = TRUE)
 mean(as.numeric(early_data$marital), na.rm = TRUE)
 mean(as.numeric(late_data$marital), na.rm = TRUE)
@@ -809,7 +815,9 @@ data %>%
     n = n()
   )
 
-# Time Series
+#########################
+##### Time Series   #####
+#########################
 
 data$year <- as.numeric(data$year)
 
@@ -839,8 +847,6 @@ acf(year_averages$expected_marital)
 ###################
 ##### Graphs  #####
 ###################
-
-# DT
 
 early_long <- early_result_dt %>%
   select(-num_langs) %>%
@@ -908,7 +914,9 @@ ggplot(combined_dt,
   )
 
 
-# LM
+######################################
+##### Feature Importance Graphs  #####
+######################################
 
 early_lm_long <- early_result_lm %>%
   pivot_longer(
@@ -956,23 +964,17 @@ ggplot(combined_lm_dt,
   )
 
 
-#############
-#############
-#############
+####################################################
+############# Monte Carlo Simulations ##############
+####################################################
 
 
-
-library(tidyverse)
-library(nnet)
-library(purrr)
-
-# 1. Prepare data
 sim_data <- early_data %>%
   select(marital, race, sex, region, polviews) %>%
   drop_na() %>%
   mutate(across(everything(), as.factor))
 
-# 2. Fit multinomial model
+
 model <- multinom(
   marital ~ race * sex +
     region +
@@ -981,32 +983,31 @@ model <- multinom(
   trace = FALSE
 )
 
-# 3. Create scenarios: one variable at a time
+
 
 variables <- c("polviews", "sex", "race", "region")
 
 scenarios <- map_dfr(variables, function(var) {
   
-  # Start with the reference/most common categories
-  reference <- sim_data %>%
+reference <- sim_data %>%
     summarise(across(everything(), ~ names(which.max(table(.)))))
   
-  # Repeat reference profile for each level of the variable
-  result <- reference[rep(1, nlevels(sim_data[[var]])), ]
+
+result <- reference[rep(1, nlevels(sim_data[[var]])), ]
   
-  result[[var]] <- factor(
+result[[var]] <- factor(
     levels(sim_data[[var]]),
     levels = levels(sim_data[[var]])
   )
   
-  result %>%
+result %>%
     mutate(
       variable = var,
       category = as.character(.data[[var]])
     )
 })
 
-# 4. Calculate predicted probabilities
+
 predicted_probs <- predict(
   model,
   newdata = scenarios %>% select(-variable, -category),
@@ -1014,9 +1015,6 @@ predicted_probs <- predict(
 )
 
 predicted_probs <- as.data.frame(predicted_probs)
-
-# 5. Monte Carlo simulation
-set.seed(123)
 
 n_sim <- 100
 n_sample <- 100
@@ -1047,7 +1045,6 @@ mc_results <- map_dfr(seq_len(n_sim), function(i) {
   })
 })
 
-# 6. Summarize expectations and uncertainty
 mc_summary <- mc_results %>%
   group_by(variable, category, marital) %>%
   summarise(
@@ -1057,9 +1054,6 @@ mc_summary <- mc_results %>%
     .groups = "drop"
   )
 
-# 7. Print results
-
-library(gt)
 
 mc_summary %>%
   arrange(variable, category, marital) %>%
@@ -1085,8 +1079,6 @@ mc_summary %>%
   )
 
 
-library(dplyr)
-library(gt)
 
 table_polviews <- mc_summary %>%
   filter(variable == "polviews") %>%
@@ -1144,7 +1136,8 @@ table_region <- mc_summary %>%
   ) %>%
   fmt_percent(columns = c(expected_proportion, lower_95, upper_95), decimals = 1)
 
-# Display tables
+
+
 table_polviews
 table_race
 table_sex
