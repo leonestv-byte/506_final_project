@@ -286,7 +286,7 @@ print_coefficients <- function(model) {
 }
 
 linear_regression <- function(data, show_interpretation = FALSE) {
-  model <- lm(as.numeric(marital) ~ polviews + avg_temp + happy + sex + race + educ + num_lang + coninc + vet_years, data = data)
+  model <- lm(as.numeric(marital) ~ polviews + avg_temp + happy + sex + race + educ + coninc + wrkstat, data = data)
   predictions <- round(predict(model, newdata = data))
   actual <- as.numeric(data$marital)
   if (show_interpretation) {
@@ -301,7 +301,7 @@ linear_regression_train_test <- function(data, show_interpretation = FALSE) {
   train_data <- data[train_indices, ]
   test_data  <- data[-train_indices, ]
   
-  model <- lm(as.numeric(marital) ~ polviews + avg_temp + happy + sex + race + educ + coninc + vet_years, data = train_data)
+  model <- lm(as.numeric(marital) ~ polviews + avg_temp + happy + sex + race + educ + num_lang + coninc + wrkstat, data = train_data)
   predictions <- round(predict(model, newdata = test_data))
   actual <- as.numeric(test_data$marital)
   if (show_interpretation) {
@@ -320,21 +320,24 @@ bootstrap_linear_regression <- function(data) {
   num_langs <- numeric(bootstrapped_n) 
   happy3 <- numeric(bootstrapped_n)
   avg_temps <- numeric(bootstrapped_n)
+  wrkstat6 <- numeric(bootstrapped_n)
   for (i in 1:bootstrapped_n) {
     bootstrapped_dataset <- get_bootstrapped_dataset(data)
-    model <- lm(as.numeric(marital) ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + num_lang + coninc + vet_years, data = bootstrapped_dataset)
+    model <- lm(as.numeric(marital) ~ polviews + avg_temp + happy + sex + race + educ + coninc + wrkstat, data = bootstrapped_dataset)
     sexes[i] <- coef(model)["sex2"]
     conincs[i] <- coef(model)["coninc"]
-    vet_years_list[i] <- coef(model)["vet_years"]
-    num_langs[i] <- coef(model)["num_lang"]
+    # vet_years_list[i] <- coef(model)["vet_years"]
+    # num_langs[i] <- coef(model)["num_lang"]
     avg_temps[i] <- coef(model)["avg_temp"]
     happy3[i] <- coef(model)["happy3"]
+    wrkstat6[i] <- coef(model)["wrkstat6"]
   }
   return(data.frame(
     sexes = sexes, 
     conincs = conincs, 
     avg_temps = avg_temps,
-    not_happy = happy3
+    not_happy = happy3,
+    wrkstat6 = wrkstat6
   ))
 }
 
@@ -348,7 +351,7 @@ print_feature_importance <- function(tree_model) {
 
 decision_tree <- function(data, show_interpretation = FALSE) {
   tree_model <- rpart(
-    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc + vet_years,
+    marital ~ polviews + avg_temp + happy + sex + race + educ + num_lang + coninc + wrkstat,
     data = data,
     method = "class",
     control = rpart.control(
@@ -357,7 +360,7 @@ decision_tree <- function(data, show_interpretation = FALSE) {
     )
   )
   model_data <- data[complete.cases(data[, c(
-    "marital", "polviews", "wrkstat", "avg_temp", "happy", "sex", "race", "educ", "coninc", "vet_years"
+    "marital", "polviews", "wrkstat", "avg_temp", "happy", "sex", "race", "educ", "coninc"
   )]), ]
   if (show_interpretation) {
     print_feature_importance(tree_model)
@@ -375,7 +378,7 @@ decision_tree_train_test <- function(data) {
   test_data  <- data[-train_indices, ]
   
   tree_model <- rpart(
-    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc + vet_years,
+    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc,
     data = train_data,
     method = "class",
     control = rpart.control(
@@ -384,7 +387,7 @@ decision_tree_train_test <- function(data) {
     )
   )
   model_data <- test_data[complete.cases(test_data[, c(
-    "marital", "polviews", "wrkstat", "avg_temp", "happy", "sex", "race", "educ", "coninc", "vet_years"
+    "marital", "polviews", "wrkstat", "avg_temp", "happy", "sex", "race", "educ", "coninc"
   )]), ]
 
   
@@ -409,7 +412,7 @@ bootstrapped_decision_trees <- function(data) {
   for (i in 1:bootstrapped_n) {
     bootstrapped_dataset <- get_bootstrapped_dataset(data)
     tree_model <- rpart(
-      marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc + vet_years,
+      marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc,
       data = bootstrapped_dataset,
       method = "class",
       control = rpart.control(
@@ -423,7 +426,7 @@ bootstrapped_decision_trees <- function(data) {
     polviews[i] <- tree_model$variable.importance["polviews"]
     sexes[i] <- tree_model$variable.importance["sex"]
     conincs[i] <- tree_model$variable.importance["coninc"]
-    vet_years_list[i] <- tree_model$variable.importance["vet_years"]
+    # vet_years_list[i] <- tree_model$variable.importance["vet_years"]
     num_langs[i] <- tree_model$variable.importance["num_lang"]
     educations[i] <- tree_model$variable.importance["educ"]
     races[i] <- tree_model$variable.importance["race"]
@@ -432,7 +435,7 @@ bootstrapped_decision_trees <- function(data) {
     sexes = sexes, 
     avg_temp = avg_temp,
     conincs = conincs, 
-    vet_years_list = vet_years_list, 
+   # vet_years_list = vet_years_list, 
     num_langs = num_langs,
     educations = educations,
     races = races,
@@ -531,11 +534,13 @@ late_result_lm <- bootstrap_linear_regression(late_data)
 ######################
 
 # Linear Model Plots
-plot(density(na.omit(early_result_lm$sexes)), col = 'blue')
+plot(density(na.omit(early_result_lm$sexes)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Regression Sex Coefficients")
 lines(density(na.omit(late_result_lm$sexes)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
 
-plot(density(na.omit(early_result_lm$conincs)), col = 'blue')
+plot(density(na.omit(early_result_lm$conincs)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Regression Income Coefficients")
 lines(density(na.omit(late_result_lm$conincs)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
 
 #plot(density(na.omit(early_result_lm$num_langs)), col = 'blue')
 plot(density(na.omit(late_result_lm$num_langs)), col = 'red')
@@ -625,8 +630,12 @@ get_correlations <- function(data, type) {
   print(paste(type, " race: ", cor(as.numeric(data$race), as.numeric(data$marital), use = "complete.obs", method = type)))
   print(paste(type, " coninc: ", cor(as.numeric(data$coninc), as.numeric(data$marital), use = "complete.obs", method = type)))
   print(paste(type, " education: ", cor(as.numeric(data$educ), as.numeric(data$marital), use = "complete.obs", method = type)))
-  print(paste(type, " vet_years: ", cor(as.numeric(data$vet_years), as.numeric(data$marital), use = "complete.obs", method = type)))
-  print(paste(type, " num_lang: ", cor(as.numeric(data$num_lang), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " education: ", cor(as.numeric(data$polviews), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " education: ", cor(as.numeric(data$wrkstat), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " education: ", cor(as.numeric(data$avg_temp), as.numeric(data$marital), use = "complete.obs", method = type)))
+  print(paste(type, " education: ", cor(as.numeric(data$happy), as.numeric(data$marital), use = "complete.obs", method = type)))
+  # print(paste(type, " vet_years: ", cor(as.numeric(data$vet_years), as.numeric(data$marital), use = "complete.obs", method = type)))
+  # print(paste(type, " num_lang: ", cor(as.numeric(data$num_lang), as.numeric(data$marital), use = "complete.obs", method = type)))
 }
 
 
@@ -634,6 +643,71 @@ get_correlations(early_data, "pearson")
 get_correlations(late_data, "pearson")
 get_correlations(early_data, "spearman")
 get_correlations(late_data, "spearman")
+
+
+library(tidyr)
+library(knitr)
+library(kableExtra)
+
+# Variables to summarize
+vars <- c("sex", "race", "coninc", "educ",
+          "polviews", "wrkstat", "avg_temp", "happy", "marital")
+
+
+get_correlations <- function(data, period) {
+  
+  bind_rows(
+    lapply(c("pearson", "spearman"), function(method) {
+      
+      data.frame(
+        Variable = vars,
+        Correlation = sapply(vars, function(v) {
+          cor(
+            as.numeric(data[[v]]),
+            as.numeric(data$marital),
+            use = "complete.obs",
+            method = method
+          )
+        }),
+        Method = method
+      )
+    })
+  ) %>%
+    mutate(Period = period)
+}
+
+# Generate correlations
+correlation_table <- bind_rows(
+  get_correlations(early_data, "Early"),
+  get_correlations(late_data, "Late")
+)
+
+# Format as comparison table
+correlation_table <- correlation_table %>%
+  pivot_wider(
+    names_from = c(Period, Method),
+    values_from = Correlation
+  ) %>%
+  rename(
+    `Early Pearson (r)` = Early_pearson,
+    `Early Spearman (ρ)` = Early_spearman,
+    `Late Pearson (r)` = Late_pearson,
+    `Late Spearman (ρ)` = Late_spearman
+  )
+
+# Display table
+kable(
+  correlation_table,
+  digits = 3,
+  caption = "Pearson and Spearman Correlations with Marital Status"
+) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width = FALSE,
+    position = "center"
+  )
+
+
 
 
 # Expected Value
@@ -700,7 +774,7 @@ library(tidyr)
 library(ggplot2)
 
 early_long <- early_result_dt %>%
-  select(-vet_years_list, -num_langs) %>%
+  select(-num_langs) %>%
   pivot_longer(
     cols = everything(),
     names_to = "feature",
@@ -709,7 +783,7 @@ early_long <- early_result_dt %>%
   mutate(period = "2002-2004")
 
 late_long <- late_result_dt %>%
-  select(-vet_years_list, -num_langs) %>%
+  select(-num_langs) %>%
   pivot_longer(
     cols = everything(),
     names_to = "feature",
@@ -729,12 +803,33 @@ ggplot(combined_dt,
     na.rm = TRUE
   ) +
   labs(
-    title = "2002-2004 vs. 2022-2024 Decision Tree Feature Importance",
+    title = "2002-2004 vs. 2022-2024 Bootstrapped Decision Tree Feature Importance",
     x = "Feature",
     y = "Bootstrapped Feature Importance",
     fill = "Period"
   ) +
+  scale_x_discrete(labels = c(
+    "conincs" = "Income",
+    "wrkstat" = "Work Status",
+    "avg_temp" = "Region Temperature",
+    "educations" = "Education",
+    "happy" = "Happy",
+    "polviews" = "Political Views",
+    "races" = "Races",
+    "sexes" = "Sexes"
+  )) +
+  scale_fill_manual(
+    values = c(
+      "2002-2004" = "hotpink",
+      "2022-2024" = "gold"
+    )
+  ) +
   theme_minimal() +
+  theme(panel.border = element_rect(color = "black", fill = NA, linewidth = 1)) +
+  theme(
+    panel.background = element_rect(fill = "salmon1", color = "black"),
+    plot.background = element_rect(fill = "lightgreen")
+  ) +
   theme(
     axis.text.x = element_text(
       angle = 45,
