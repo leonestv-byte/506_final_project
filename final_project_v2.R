@@ -448,6 +448,73 @@ bootstrapped_decision_trees <- function(data) {
 
 ######################################################################
 ######################################################################
+#####   Parallel Programming Bootstrap Linear Regression        ######
+######################################################################
+######################################################################
+
+library(parallel)
+
+parallel_data <<- NA
+
+train_single_regression_model <- function(data) {
+  model <- lm(marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc, data = data)
+  return(model)
+}
+
+bootstrap_single_function <- function(i) {
+  n <- nrow(parallel_data)
+  bootstrap_sample <- parallel_data[sample(1:n, size = n, replace = TRUE),]
+  return(train_single_regression_model(bootstrap_sample))
+}
+
+boostrap_regression_models_asynchronous <- function(data) {
+  parallel_data <<- data
+  results <- mclapply(1:100, bootstrap_single_function, mc.cores = 6)
+  return(results)
+}
+
+bootstrapped_regression_models_asynchronous_interface <- function(data) {
+  models <- boostrap_regression_models_asynchronous(data)
+  bootstrapped_n <- length(models)
+  sexes <- numeric(bootstrapped_n)
+  conincs <- numeric(bootstrapped_n)
+  vet_years_list <- numeric(bootstrapped_n)
+  num_langs <- numeric(bootstrapped_n) 
+  happy3 <- numeric(bootstrapped_n)
+  avg_temps <- numeric(bootstrapped_n)
+  wrkstat6 <- numeric(bootstrapped_n)
+  for (i in 1:bootstrapped_n) {
+    model <- models[[i]]
+    sexes[i] <- coef(model)["sex2"]
+    conincs[i] <- coef(model)["coninc"]
+    avg_temps[i] <- coef(model)["avg_temp"]
+    happy3[i] <- coef(model)["happy3"]
+    wrkstat6[i] <- coef(model)["wrkstat6"]
+  }
+  return(data.frame(
+    sexes = sexes, 
+    conincs = conincs, 
+    avg_temps = avg_temps,
+    not_happy = happy3,
+    wrkstat6 = wrkstat6
+  ))
+}
+
+
+bootstrapped_regression_timer <- function(data) {
+  library(microbenchmark)
+  microbenchmark(bootstrapped_regression_models_asynchronous_interface(data), bootstrap_linear_regression(data), times = 10, unit = "s")
+}
+
+######################################################################
+######################################################################
+######################################################################
+######################################################################
+
+
+
+######################################################################
+######################################################################
 #####   Parallel Programming Bootstrap Decision Trees           ######
 ######################################################################
 ######################################################################
@@ -634,6 +701,19 @@ plot(density(na.omit(early_result_lm$conincs)), col = 'blue', main = "2002-2004 
 lines(density(na.omit(late_result_lm$conincs)), col = 'red')
 legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
 
+plot(density(na.omit(early_result_lm$avg_temps)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Regression Avg Temperature Coefficients")
+lines(density(na.omit(late_result_lm$avg_temps)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+plot(density(na.omit(early_result_lm$wrkstat6)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Regression Work Status Coefficients")
+lines(density(na.omit(late_result_lm$wrkstat6)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+
+plot(density(na.omit(early_result_lm$not_happy)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Regression Not Happy Coefficients")
+lines(density(na.omit(late_result_lm$not_happy)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
 #plot(density(na.omit(early_result_lm$num_langs)), col = 'blue')
 plot(density(na.omit(late_result_lm$num_langs)), col = 'red')
 
@@ -642,8 +722,34 @@ plot(density(na.omit(late_result_lm$vet_years_list)), col = 'red')
 
 # Feature Importance Plots
 
-plot(density(na.omit(early_result_dt$sexes)), col = 'blue')
+plot(density(na.omit(early_result_dt$sexes)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Decision Tree Sex Feature Importances")
 lines(density(na.omit(late_result_dt$sexes)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+
+plot(density(na.omit(early_result_dt$avg_temp)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Decision Tree Avg Temp Feature Importances")
+lines(density(na.omit(late_result_dt$avg_temp)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+
+plot(density(na.omit(early_result_dt$coninc)), col = 'blue', xlim = c(0, 400), main = "2002-2004 vs 2022-2024 Bootstrapped Decision Tree Income Feature Importances")
+lines(density(na.omit(late_result_dt$coninc)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+plot(density(na.omit(early_result_dt$races)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Decision Tree Races Feature Importances")
+lines(density(na.omit(late_result_dt$races)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+plot(density(na.omit(early_result_dt$polviews)), col = 'blue', main = "2002-2004 vs 2022-2024 Bootstrapped Decision Tree Political Views Feature Importances")
+lines(density(na.omit(late_result_dt$polviews)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+
+plot(density(na.omit(early_result_dt$educations)), col = 'blue', xlim = c(0, 150), main = "2002-2004 vs 2022-2024 Bootstrapped Decision Tree Education Feature Importances")
+lines(density(na.omit(late_result_dt$educations)), col = 'red')
+legend("topright", legend = c("2002-2004", "2022-2024"), col = c("blue", "red"), lty = c(1, 1), bty = "n")
+
+
 
 ci <- quantile(na.omit(early_result_dt$sexes), probs = c(0.025, 0.975))
 print(ci)
@@ -861,10 +967,6 @@ acf(year_averages$expected_marital)
 
 # DT
 
-library(dplyr)
-library(tidyr)
-library(ggplot2)
-
 early_long <- early_result_dt %>%
   select(-num_langs) %>%
   pivot_longer(
@@ -977,3 +1079,204 @@ ggplot(combined_lm_dt,
     ),
     legend.position = "top"
   )
+
+
+#############
+#############
+#############
+
+
+
+library(tidyverse)
+library(nnet)
+library(purrr)
+
+# 1. Prepare data
+sim_data <- early_data %>%
+  select(marital, race, sex, region, polviews) %>%
+  drop_na() %>%
+  mutate(across(everything(), as.factor))
+
+# 2. Fit multinomial model
+model <- multinom(
+  marital ~ race * sex +
+    region +
+    polviews,
+  data = sim_data,
+  trace = FALSE
+)
+
+# 3. Create scenarios: one variable at a time
+
+variables <- c("polviews", "sex", "race", "region")
+
+scenarios <- map_dfr(variables, function(var) {
+  
+  # Start with the reference/most common categories
+  reference <- sim_data %>%
+    summarise(across(everything(), ~ names(which.max(table(.)))))
+  
+  # Repeat reference profile for each level of the variable
+  result <- reference[rep(1, nlevels(sim_data[[var]])), ]
+  
+  result[[var]] <- factor(
+    levels(sim_data[[var]]),
+    levels = levels(sim_data[[var]])
+  )
+  
+  result %>%
+    mutate(
+      variable = var,
+      category = as.character(.data[[var]])
+    )
+})
+
+# 4. Calculate predicted probabilities
+predicted_probs <- predict(
+  model,
+  newdata = scenarios %>% select(-variable, -category),
+  type = "probs"
+)
+
+predicted_probs <- as.data.frame(predicted_probs)
+
+# 5. Monte Carlo simulation
+set.seed(123)
+
+n_sim <- 100
+n_sample <- 100
+
+mc_results <- map_dfr(seq_len(n_sim), function(i) {
+  
+  map_dfr(seq_len(nrow(scenarios)), function(j) {
+    
+    probs <- as.numeric(predicted_probs[j, ])
+    
+    simulated_status <- sample(
+      colnames(predicted_probs),
+      size = n_sample,
+      replace = TRUE,
+      prob = probs
+    )
+    
+    tibble(
+      variable = scenarios$variable[j],
+      category = scenarios$category[j],
+      marital = simulated_status
+    ) %>%
+      count(variable, category, marital) %>%
+      mutate(
+        proportion = n / n_sample,
+        iteration = i
+      )
+  })
+})
+
+# 6. Summarize expectations and uncertainty
+mc_summary <- mc_results %>%
+  group_by(variable, category, marital) %>%
+  summarise(
+    expected_proportion = mean(proportion),
+    lower_95 = quantile(proportion, 0.025),
+    upper_95 = quantile(proportion, 0.975),
+    .groups = "drop"
+  )
+
+# 7. Print results
+print(mc_summary)
+
+library(gt)
+
+mc_summary %>%
+  arrange(variable, category, marital) %>%
+  gt(groupname_col = "variable") %>%
+  tab_header(
+    title = "Predicted Marital Status",
+    subtitle = "Monte Carlo Simulation Results"
+  ) %>%
+  cols_label(
+    category = "Category",
+    marital = "Marital Status",
+    expected_proportion = "Expected Proportion",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  ) %>%
+  fmt_percent(
+    columns = c(expected_proportion, lower_95, upper_95),
+    decimals = 1
+  ) %>%
+  tab_options(
+    row_group.font.weight = "bold",
+    table.font.size = 12
+  )
+
+
+library(dplyr)
+library(gt)
+
+# Political views
+table_polviews <- mc_summary %>%
+  filter(variable == "polviews") %>%
+  select(category, marital, expected_proportion, lower_95, upper_95) %>%
+  gt() %>%
+  tab_header(title = "Marital Status by Political Views") %>%
+  cols_label(
+    category = "Political Views",
+    marital = "Marital Status",
+    expected_proportion = "Expected %",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  ) %>%
+  fmt_percent(columns = c(expected_proportion, lower_95, upper_95), decimals = 1)
+
+# Race
+table_race <- mc_summary %>%
+  filter(variable == "race") %>%
+  select(category, marital, expected_proportion, lower_95, upper_95) %>%
+  gt() %>%
+  tab_header(title = "Marital Status by Race") %>%
+  cols_label(
+    category = "Race",
+    marital = "Marital Status",
+    expected_proportion = "Expected %",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  ) %>%
+  fmt_percent(columns = c(expected_proportion, lower_95, upper_95), decimals = 1)
+
+# Sex
+table_sex <- mc_summary %>%
+  filter(variable == "sex") %>%
+  select(category, marital, expected_proportion, lower_95, upper_95) %>%
+  gt() %>%
+  tab_header(title = "Marital Status by Sex") %>%
+  cols_label(
+    category = "Sex",
+    marital = "Marital Status",
+    expected_proportion = "Expected %",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  ) %>%
+  fmt_percent(columns = c(expected_proportion, lower_95, upper_95), decimals = 1)
+
+# Region
+table_region <- mc_summary %>%
+  filter(variable == "region") %>%
+  select(category, marital, expected_proportion, lower_95, upper_95) %>%
+  gt() %>%
+  tab_header(title = "Marital Status by Region") %>%
+  cols_label(
+    category = "Region",
+    marital = "Marital Status",
+    expected_proportion = "Expected %",
+    lower_95 = "Lower 95% CI",
+    upper_95 = "Upper 95% CI"
+  ) %>%
+  fmt_percent(columns = c(expected_proportion, lower_95, upper_95), decimals = 1)
+
+# Display tables
+table_polviews
+table_race
+table_sex
+table_region
+
