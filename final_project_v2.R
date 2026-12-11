@@ -446,6 +446,98 @@ bootstrapped_decision_trees <- function(data) {
 }
 
 
+######################################################################
+######################################################################
+#####   Parallel Programming Bootstrap Decision Trees           ######
+######################################################################
+######################################################################
+
+library(parallel)
+
+parallel_data <<- NA
+
+train_single_decision_tree <- function(data) {
+  model <- rpart(
+    marital ~ polviews + wrkstat + avg_temp + happy + sex + race + educ + coninc,
+    data = data,
+    method = "class",
+    control = rpart.control(
+      maxdepth = 10,
+      cp = 0.01
+    )
+  )
+  return(model)
+}
+
+bootstrap_single_function <- function(i) {
+  n <- nrow(parallel_data)
+  bootstrap_sample <- parallel_data[sample(1:n, size = n, replace = TRUE),]
+  return(train_single_decision_tree(bootstrap_sample))
+}
+
+boostrap_decision_trees_asynchronous <- function(data) {
+  parallel_data <<- data
+  results <- mclapply(1:100, bootstrap_single_function, mc.cores = 6)
+  return(results)
+}
+
+
+bootstrapped_decision_trees_asynchronous_interface <- function(data) {
+  models <- boostrap_decision_trees_asynchronous(data)
+  print(models[1])
+  print(models[[1]]$variable.importance["coninc"])
+  bootstrapped_n <- length(models)
+  
+  sexes <- numeric(bootstrapped_n)
+  conincs <- numeric(bootstrapped_n)
+  vet_years_list <- numeric(bootstrapped_n)
+  num_langs <- numeric(bootstrapped_n)
+  educations <- numeric(bootstrapped_n)
+  races <- numeric(bootstrapped_n)
+  polviews <- numeric(bootstrapped_n)
+  wrkstat <- numeric(bootstrapped_n)
+  avg_temp <- numeric(bootstrapped_n)
+  happy <- numeric(bootstrapped_n)
+  
+  for (i in 1:bootstrapped_n) {
+    tree_model <- models[[i]]
+    wrkstat[i] <- tree_model$variable.importance["wrkstat"]  %||% NA
+    avg_temp[i] <- tree_model$variable.importance["avg_temp"]  %||% NA
+    happy[i] <- tree_model$variable.importance["happy"]  %||% NA
+    polviews[i] <- tree_model$variable.importance["polviews"]  %||% NA
+    sexes[i] <- tree_model$variable.importance["sex"]  %||% NA
+    conincs[i] <- tree_model$variable.importance["coninc"]  %||% NA
+    num_langs[i] <- tree_model$variable.importance["num_lang"]  %||% NA
+    educations[i] <- tree_model$variable.importance["educ"]  %||% NA
+    races[i] <- tree_model$variable.importance["race"]  %||% NA
+  }
+  
+  return(data.frame(
+    sexes = sexes, 
+    avg_temp = avg_temp,
+    conincs = conincs, 
+    # vet_years_list = vet_years_list, 
+    num_langs = num_langs,
+    educations = educations,
+    races = races,
+    wrkstat = wrkstat,
+    polviews = polviews,
+    happy = happy
+  ))
+}
+
+
+bootstrapped_decision_trees_timer <- function(data) {
+  library(microbenchmark)
+  microbenchmark(bootstrapped_decision_trees_asynchronous_interface(data), bootstrapped_decision_trees(data), times = 10, unit = "s")
+}
+
+
+######################################################################
+######################################################################
+######################################################################
+######################################################################
+
 # Neural Networks
 neural_network <- function(data, show_interpretation = FALSE) {
   nn_model <- nnet(
